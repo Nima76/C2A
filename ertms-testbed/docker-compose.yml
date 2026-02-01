@@ -1,0 +1,67 @@
+services:
+  plc:
+    build:
+      context: .
+      dockerfile: Dockerfile.plc
+    container_name: plc
+    environment:
+      PLC_ALLOW_ANY_CLIENT: "0"       # set to "0" to only accept from EVC
+      PLC_ALLOWED_CLIENT_IP: "172.28.0.20"
+    networks:
+      icsnet:
+        ipv4_address: 172.28.0.30
+    ports:
+      - "1502:502"
+
+  evc:
+    build:
+      context: .
+      dockerfile: Dockerfile.evc
+    container_name: evc
+    environment:
+      SPEED_THRESHOLD: "80"
+      PLC_HOST: "172.28.0.30"
+      PLC_PORT: "502"
+      EVC_PORT: "15020"
+    depends_on:
+      - plc
+    networks:
+      icsnet:
+        ipv4_address: 172.28.0.20
+    ports:
+      - "15020:15020"
+
+  hmi:
+    build:
+      context: .
+      dockerfile: Dockerfile.hmi
+    container_name: hmi
+    environment:
+      EVC_HOST: "172.28.0.20"
+      EVC_PORT: "15020"
+    depends_on:
+      - evc
+    networks:
+      icsnet:
+        ipv4_address: 172.28.0.10
+    stdin_open: true
+    tty: true
+
+  labhost:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+    container_name: labhost
+    networks:
+      icsnet:
+        ipv4_address: 172.28.0.40
+    stdin_open: true
+    tty: true
+
+networks:
+  icsnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

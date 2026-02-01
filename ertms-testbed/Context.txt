@@ -1,0 +1,81 @@
+System: ERTMS-inspired Modbus TCP railway control system for security analysis.
+
+High-level architecture
+- This system implements a simplified railway control scenario inspired by ERTMS.
+- All components run inside isolated network `icsnet` (subnet 172.28.0.0/24) representative of the Train on-board operation network.
+- Communication between components is over Modbus TCP.
+
+components and roles
+- plc (component name: `plc`, IP: 172.28.0.30)
+  - Programmable Logic Controller acting as the field device interface.
+  - Runs internal Modbus TCP server on 127.0.0.1:1502.
+  - Exposes external proxy on TCP port 502 (standard Modbus port).
+  - Implements access control: can be configured to accept connections only from EVC (172.28.0.20).
+  - Stores speed command in holding register HR0 using 0-based addressing.
+  - Logs all write operations for monitoring.
+  - Port 1502 mapped to host for external access.
+
+- evc (component name: `evc`, IP: 172.28.0.20)
+  - Represents a simplified EVC (European Vital Computer).
+  - Modbus TCP server listening on port 15020 for HMI commands.
+  - Modbus TCP client connecting to PLC on 172.28.0.30:502.
+  - Validates speed commands against configurable threshold (default 80).
+  - Rejects any speed command above threshold.
+  - Forwards validated commands to PLC.
+  - Port 15020 mapped to host for external access.
+
+- hmi (component name: `hmi`, IP: 172.28.0.10)
+  - Acts as a Human-Machine Interface (operator console).
+  - Modbus TCP client that writes speed commands to the EVC.
+  - Interactive command-line interface for operator input.
+  - Connects to EVC on 172.28.0.20:15020.
+  - Writes speed values to holding register HR0 on EVC.
+
+- labhost (component name: `labhost`, IP: 172.28.0.40)
+  - Security testing/lab environment host.
+  - Ubuntu-based container with network tools installed.
+  - Used for CALDERA agent deployment and adversary emulation.
+  - Has network access to all ICS components for testing.
+
+Modbus register usage
+- Addressing convention
+  - 0-based Modbus register addressing is used throughout.
+
+- Speed command (holding register)
+  - HR0: stores speed value (integer, km/h)
+  - Register accessed via Modbus function code 03 (Read Holding Registers) and 06 (Write Single Register).
+  - Command flow: HMI writes to EVC HR0 → EVC validates → EVC writes to PLC HR0.
+
+Security controls
+- PLC access control
+  - Environment variable `PLC_ALLOW_ANY_CLIENT` (default "0"): restricts connections
+  - Environment variable `PLC_ALLOWED_CLIENT_IP` (default "172.28.0.20"): whitelist for EVC
+  - When access control is enabled, connections from unauthorized IPs are rejected.
+
+- EVC speed threshold enforcement
+  - Environment variable `SPEED_THRESHOLD` (default "80"): maximum allowed speed
+  - Commands exceeding threshold are rejected and not forwarded to PLC.
+  - Implements safety-critical speed limit validation.
+
+Network and deployment context
+- All components run under same isolated `icsnet` bridge network.
+- Each service has a fixed IPv4 address within 172.28.0.0/24:
+  - hmi: 172.28.0.10 (operator console)
+  - evc: 172.28.0.20 (vital computer)
+  - plc: 172.28.0.30 (field controller)
+  - labhost: 172.28.0.40 (security testing host)
+- External port mappings for host access:
+  - PLC Modbus: 1502 → 502
+  - EVC Modbus: 15020 → 15020
+
+Attack surface for adversary emulation
+- Modbus TCP protocol (unauthenticated, unencrypted)
+- Network accessible services: PLC (502), EVC (15020)
+- HMI and labhost can be used as pivot points
+- Security controls to test: PLC IP filtering, EVC threshold validation
+- Potential attack scenarios:
+  - Bypass EVC validation by direct PLC access
+  - Speed manipulation above safety threshold
+  - Modbus protocol manipulation (register tampering)
+  - Network reconnaissance and service discovery
+  - Man-in-the-middle attacks between components

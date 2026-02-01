@@ -1,0 +1,51 @@
+[
+  {
+    "id": "ctrl-nd-1",
+    "key": "basic_network_discovery",
+    "name": "Basic Network Discovery",
+    "description": "Perform host and service discovery across segments.",
+    "category": "network"
+  },
+  {
+    "id": "ctrl-net-1",
+    "key": "network_segmentation",
+    "name": "Network Segmentation",
+    "description": "Validate segmentation via discovery and lateral movement barriers.",
+    "category": "network"
+  },
+  {
+    "id": "ctrl-id-1",
+    "key": "multi_factor_authentication",
+    "name": "Multi Factor Authentication",
+    "description": "Require MFA for privileged and remote access paths.",
+    "category": "identity"
+  },
+  {
+    "id": "ctrl-log-1",
+    "key": "security_logging_monitoring",
+    "name": "Security Logging & Monitoring",
+    "description": "Capture and monitor security-relevant events across hosts and network.",
+    "category": "detection"
+  },
+  {
+    "id": "ctrl-am-1",
+    "key": "account_management",
+    "name": "Account Management",
+    "description": "Manage accounts lifecycle, disable unused, enforce complexity and rotation.",
+    "category": "identity"
+  },
+  {
+    "id": "ctrl-lp-1",
+    "key": "least_privilege",
+    "name": "Least Privilege",
+    "description": "Ensure permissions align with least privilege and separation of duties.",
+    "category": "identity"
+  },
+  {
+    "id": "ctrl-sra-1",
+    "key": "secure_remote_access",
+    "name": "Secure Remote Access",
+    "description": "Harden remote access (jump hosts, MFA, audit, allowlisting).",
+    "category": "access"
+  }
+]

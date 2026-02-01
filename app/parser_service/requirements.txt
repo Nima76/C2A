@@ -1,0 +1,6 @@
+Flask==3.0.3
+kafka-python==2.0.2
+PyYAML==6.0.2
+PyMuPDF==1.24.9
+pymongo==4.8.0
+requests==2.32.3

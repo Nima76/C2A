@@ -1,0 +1,48 @@
+{
+  "network_segmentation": {
+    "description": "Validate segmentation by attempting discovery and lateral movement across zones.",
+    "techniques": [
+      "T1046",  
+      "T1018",  
+      "T1021",  
+      "T1021.002", 
+      "T1021.004"  
+    ]
+  },
+  "multi_factor_authentication": {
+    "description": "Assess strength of authentication and MFA coverage.",
+    "techniques": [
+      "T1078",  
+      "T1556",  
+      "T1110"   
+    ]
+  },
+  "security_logging_monitoring": {
+    "description": "Test detection by simulating suspicious activity and checking audit logs.",
+    "techniques": [
+      "T1059",  
+      "T1204",  
+      "T1036"   
+    ]
+  },
+  "list_directory": {
+    "description": "List files and directories on the target system.",
+    "techniques": [
+      "T1083"
+    ]
+  },
+  "basic_network_discovery": {
+    "description": "Baseline discovery of hosts and services.",
+    "techniques": [
+      "T1016",  
+      "T1046"
+    ]
+  },
+  "_default": {
+    "description": "Fallback technique set when no controls map to techniques (can be removed to disable fallback).",
+    "techniques": [
+      "T1046",
+      "T1018"
+    ]
+  }
+}

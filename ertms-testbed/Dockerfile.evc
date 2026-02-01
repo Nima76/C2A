@@ -1,0 +1,11 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1
+
+RUN pip install --no-cache-dir pymodbus==3.6.5
+
+COPY evc.py /app/evc.py
+
+CMD ["python", "/app/evc.py"]

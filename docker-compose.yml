@@ -1,0 +1,176 @@
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    platform: linux/amd64
+    restart: always
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    logging:
+      driver: "none"
+    networks:
+      - pride-net
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    platform: linux/amd64
+    restart: always
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    ports:
+      - "29092:29092"
+    logging:
+      driver: "none"
+    networks:
+      - pride-net
+
+  api:
+    build:
+      context: ./app
+      dockerfile: platform_api/Dockerfile
+    container_name: api
+    restart: always
+    environment:
+      SERVICE_NAME: api
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      TOPIC_PARSER_REQUESTS: parser.requests
+      TOPIC_MAPPER_REQUESTS: mapper.requests
+      TOPIC_CONNECTOR_REQUESTS: connector.requests
+      LOG_LEVEL: INFO
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: pride
+      MONGO_JOBS_COLLECTION: jobs
+      UPLOAD_DIR: /app/uploads
+      CALDERA_BASE_URL: ${CALDERA_SERVER_URL}
+      USE_LLM: true
+      MODEL_URL: ${LLM_BASE_URL}
+      LLM_MODEL: ${LLM_MODEL}
+      LLM_TIMEOUT: 300
+    ports:
+      - "8080:8080"
+    depends_on:
+      - kafka
+      - mongo
+    networks:
+      - pride-net
+    volumes:
+      - uploads:/app/uploads
+
+  parser-service:
+    build:
+      context: ./app
+      dockerfile: parser_service/Dockerfile
+    restart: always
+    container_name: parser
+    environment:
+      SERVICE_NAME: parser
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      TOPIC_PARSER_REQUESTS: parser.requests
+      LOG_LEVEL: INFO
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: pride
+      MONGO_JOBS_COLLECTION: jobs
+      USE_LLM: true
+      MODEL_URL: ${LLM_BASE_URL}
+      LLM_MODEL: ${LLM_MODEL}
+      LLM_TIMEOUT: 300
+    depends_on:
+      - kafka
+      - mongo
+      - api
+    networks:
+      - pride-net
+    volumes:
+      - uploads:/app/uploads
+
+
+  mapper-service:
+    build:
+      context: ./app
+      dockerfile: mapper_service/Dockerfile
+    container_name: mapper
+    restart: always
+    environment:
+      SERVICE_NAME: mapper
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      TOPIC_MAPPER_REQUESTS: mapper.requests
+      LOG_LEVEL: INFO
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: pride
+      MONGO_JOBS_COLLECTION: jobs
+      USE_LLM: true
+      MODEL_URL: ${LLM_BASE_URL}
+      LLM_MODEL: ${LLM_MODEL}
+      LLM_TIMEOUT: 300
+    depends_on:
+      - kafka
+      - mongo
+    networks:
+      - pride-net
+
+  connector-service:
+    restart: always
+    build:
+      context: ./app
+      dockerfile: connector_service/Dockerfile
+    container_name: connector
+    environment:
+      SERVICE_NAME: connector
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      TOPIC_CONNECTOR_REQUESTS: connector.requests
+      LOG_LEVEL: INFO
+      CALDERA_BASE_URL: ${CALDERA_SERVER_URL}
+      CALDERA_API_KEY: ${CALDERA_API_KEY}
+      CALDERA_VERIFY_SSL: false
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: pride
+      MONGO_JOBS_COLLECTION: jobs
+      CALDERA_API_KEY_RED: ${CALDERA_API_KEY_RED}
+
+    depends_on:
+      - kafka
+      - mongo
+    networks:
+      - pride-net
+
+  mongo:
+    image: mongo:6.0
+    restart: always
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    networks:
+      - pride-net
+    volumes:
+      - mongo_data:/data/db
+  ui:
+    build:
+      context: ./app/ui-src
+      dockerfile: Dockerfile
+    container_name: ui
+    environment:
+      VITE_API_BASE: http://api:8080/api
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+    networks:
+      - pride-net
+
+networks:
+  pride-net:
+    driver: bridge
+volumes:
+  mongo_data:
+  uploads:
